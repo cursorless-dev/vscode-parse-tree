@@ -11,13 +11,14 @@ function makeEdit(
   text: string,
   change: { offset: number; length: number; text: string },
 ): TextDocumentChangeEvent {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return {
     document: {
       uri: { toString: () => uri },
       getText: () => text,
       positionAt: (offset: number) => {
         const before = text.slice(0, offset).split("\n");
-        return { line: before.length - 1, character: before.at(-1)!.length };
+        return { line: before.length - 1, character: before.at(-1)?.length };
       },
     },
     contentChanges: [
@@ -39,18 +40,30 @@ async function parserOverOwnGrammarCopy(): Promise<Parser> {
   return parser;
 }
 
-test("updateTree stores a fresh parse when the incremental reparse fails across grammar copies", async () => {
+void test("updateTree stores a fresh parse when the incremental reparse fails across grammar copies", async () => {
   const first = await parserOverOwnGrammarCopy();
   const second = await parserOverOwnGrammarCopy();
   const before = '{"a": 1}';
   const after = '{"a": 1, "b": 2}';
   const trees = new Trees();
-  trees.set(uri, first.parse(before)!);
+  const initialTree = first.parse(before);
+
+  if (initialTree == null) {
+    throw new Error("Failed to parse initial tree");
+  }
+
+  trees.set(uri, initialTree);
 
   trees.updateTree(
     second,
     makeEdit(after, { offset: 7, length: 0, text: ', "b": 2' }),
   );
 
-  assert.equal(trees.get(uri)!.rootNode.text, after);
+  const updatedTree = trees.get(uri);
+
+  if (updatedTree == null) {
+    throw new Error("Failed to update tree");
+  }
+
+  assert.equal(updatedTree.rootNode.text, after);
 });
