@@ -50,7 +50,12 @@ export class Trees {
       old.edit(delta);
     }
 
-    const tree = parser.parse(edit.document.getText(), old);
+    const text = edit.document.getText();
+
+    // An incremental parse fails when the old tree came from another copy of
+    // the grammar. Parsing from scratch keeps the stored tree current rather
+    // than leaving it at an earlier version of the document.
+    const tree = parser.parse(text, old) ?? parser.parse(text);
 
     if (tree == null) {
       throw new Error(`Failed to parse ${uriString}`);

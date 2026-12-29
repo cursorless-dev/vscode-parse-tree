@@ -14,7 +14,7 @@ import {
   LanguageStillLoadingError,
   UnsupportedLanguageError,
 } from "./errors";
-import { languages } from "./languages";
+import { getLanguage } from "./languages";
 import { Trees } from "./Trees";
 import {
   getOpenDocument,
@@ -47,19 +47,38 @@ export function activate(context: ExtensionContext): ReturnValue {
    * @returns a promise resolving to boolean an indicating whether the language could be loaded
    */
   async function loadLanguage(languageId: string): Promise<boolean> {
-    const language = languages[languageId];
+    const language = getLanguage(languageId);
 
     // Language without a parser, e.g. plaintext
     if (language == null) {
       return false;
     }
 
-    // Already loaded
-    if (language.parser != null) {
+    // Already loading or loaded
+    if (language.parserPromise != null) {
+      await language.parserPromise;
       return true;
     }
 
-    const absolute = getWasmPath(context.extensionPath, language.module);
+    language.parserPromise = loadModule(language.module);
+
+    try {
+      language.parser = await language.parserPromise;
+    } catch (error) {
+      delete language.parserPromise;
+      throw error;
+    }
+
+    return true;
+  }
+
+  /**
+   * Load the WebAssembly module for a given language
+   * @param moduleName the name of the module to load
+   * @returns a promise resolving to the parser for the language
+   */
+  async function loadModule(moduleName: string): Promise<Parser> {
+    const absolute = getWasmPath(context.extensionPath, moduleName);
     const wasm = path.relative(process.cwd(), absolute);
 
     await initParser;
@@ -67,9 +86,8 @@ export function activate(context: ExtensionContext): ReturnValue {
     const lang = await TreeSitterLanguage.load(wasm);
     const parser = new Parser();
     parser.setLanguage(lang);
-    language.parser = parser;
 
-    return true;
+    return parser;
   }
 
   /**
@@ -93,7 +111,7 @@ export function activate(context: ExtensionContext): ReturnValue {
       return undefined;
     }
 
-    const language = languages[document.languageId];
+    const language = getLanguage(document.languageId);
 
     if (language?.parser == null) {
       throw new Error(`No parser for language ${document.languageId}`);
@@ -121,7 +139,7 @@ export function activate(context: ExtensionContext): ReturnValue {
     }
 
     const document = getOpenDocument(uri);
-    const language = languages[document.languageId];
+    const language = getLanguage(document.languageId);
 
     // Language without a parser, e.g. plaintext
     if (language == null) {
@@ -141,7 +159,7 @@ export function activate(context: ExtensionContext): ReturnValue {
 
   // NOTE: if you make this an async function, it seems to cause edit anomalies
   function onChange(edit: TextDocumentChangeEvent): void {
-    const language = languages[edit.document.languageId];
+    const language = getLanguage(edit.document.languageId);
     if (language?.parser != null) {
       trees.updateTree(language.parser, edit);
     }
@@ -206,7 +224,7 @@ export function activate(context: ExtensionContext): ReturnValue {
  * @returns the created query, or undefined if the language couldn't be loaded
  */
 function createQuery(languageId: string, source: string): Query | undefined {
-  const language = languages[languageId]?.parser?.language;
+  const language = getLanguage(languageId)?.parser?.language;
   if (language == null) {
     return undefined;
   }
