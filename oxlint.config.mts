@@ -78,6 +78,22 @@ export default defineConfig({
     nursery: "warn",
   },
 
+  overrides: [
+    {
+      // node:test registers tests without awaiting, and fakes of vscode types
+      // are partial by design
+      files: ["src/test/**"],
+      rules: {
+        "typescript/no-floating-promises": "off",
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-unnecessary-type-assertion": "off",
+        "eslint/require-await": "off",
+        "eslint/require-unicode-regexp": "off",
+      },
+    },
+  ],
+
   rules: {
     ...Object.fromEntries(disabledRules.map((r) => [r, "off"])),
     "eslint/no-duplicate-imports": [

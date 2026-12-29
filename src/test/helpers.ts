@@ -2,8 +2,8 @@ import path from "node:path";
 import { Language, Parser } from "web-tree-sitter";
 
 const wasmDir = path.join(
-  __dirname,
-  "../../node_modules/@cursorless/tree-sitter-wasms/out",
+  process.cwd(),
+  "node_modules/@cursorless/tree-sitter-wasms/out",
 );
 
 let initialised: Promise<void> | undefined;
