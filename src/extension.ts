@@ -15,6 +15,7 @@ import {
   UnsupportedLanguageError,
 } from "./errors";
 import { languages } from "./languages";
+import { createParserLoader } from "./loadParser";
 import { Trees } from "./Trees";
 import {
   getOpenDocument,
@@ -41,6 +42,13 @@ export function activate(context: ExtensionContext): ReturnValue {
   // Parse of all visible documents
   const trees = new Trees();
 
+  const ensureParser = createParserLoader(async (module) => {
+    const absolute = getWasmPath(context.extensionPath, module);
+    const wasm = path.relative(process.cwd(), absolute);
+    await initParser;
+    return TreeSitterLanguage.load(wasm);
+  });
+
   /**
    * Load the parser model for a given language
    * @param languageId The vscode language id of the language to load
@@ -59,15 +67,7 @@ export function activate(context: ExtensionContext): ReturnValue {
       return true;
     }
 
-    const absolute = getWasmPath(context.extensionPath, language.module);
-    const wasm = path.relative(process.cwd(), absolute);
-
-    await initParser;
-
-    const lang = await TreeSitterLanguage.load(wasm);
-    const parser = new Parser();
-    parser.setLanguage(lang);
-    language.parser = parser;
+    await ensureParser(language);
 
     return true;
   }
