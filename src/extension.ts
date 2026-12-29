@@ -14,7 +14,7 @@ import {
   LanguageStillLoadingError,
   UnsupportedLanguageError,
 } from "./errors";
-import { languages } from "./languages";
+import { getLanguage } from "./languages";
 import { Trees } from "./Trees";
 import {
   getOpenDocument,
@@ -47,9 +47,7 @@ export function activate(context: ExtensionContext): ReturnValue {
    * @returns a promise resolving to boolean an indicating whether the language could be loaded
    */
   async function loadLanguage(languageId: string): Promise<boolean> {
-    const language = Object.hasOwn(languages, languageId)
-      ? languages[languageId]
-      : undefined;
+    const language = getLanguage(languageId);
 
     // Language without a parser, e.g. plaintext
     if (language == null) {
@@ -113,7 +111,7 @@ export function activate(context: ExtensionContext): ReturnValue {
       return undefined;
     }
 
-    const language = languages[document.languageId];
+    const language = getLanguage(document.languageId);
 
     if (language?.parser == null) {
       throw new Error(`No parser for language ${document.languageId}`);
@@ -141,7 +139,7 @@ export function activate(context: ExtensionContext): ReturnValue {
     }
 
     const document = getOpenDocument(uri);
-    const language = languages[document.languageId];
+    const language = getLanguage(document.languageId);
 
     // Language without a parser, e.g. plaintext
     if (language == null) {
@@ -161,7 +159,7 @@ export function activate(context: ExtensionContext): ReturnValue {
 
   // NOTE: if you make this an async function, it seems to cause edit anomalies
   function onChange(edit: TextDocumentChangeEvent): void {
-    const language = languages[edit.document.languageId];
+    const language = getLanguage(edit.document.languageId);
     if (language?.parser != null) {
       trees.updateTree(language.parser, edit);
     }
@@ -226,7 +224,7 @@ export function activate(context: ExtensionContext): ReturnValue {
  * @returns the created query, or undefined if the language couldn't be loaded
  */
 function createQuery(languageId: string, source: string): Query | undefined {
-  const language = languages[languageId]?.parser?.language;
+  const language = getLanguage(languageId)?.parser?.language;
   if (language == null) {
     return undefined;
   }

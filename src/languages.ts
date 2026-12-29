@@ -2,7 +2,7 @@
 import type { Parser } from "web-tree-sitter";
 
 // Be sure to declare the language in package.json
-export const languages: Record<string, Language | undefined> = {
+const languages: Record<string, Language | undefined> = {
   "java-properties": { module: "tree-sitter-properties" },
   "talon-list": { module: "tree-sitter-talon" },
   agda: { module: "tree-sitter-agda" },
@@ -53,6 +53,12 @@ export const languages: Record<string, Language | undefined> = {
   yaml: { module: "tree-sitter-yaml" },
   zig: { module: "tree-sitter-zig" },
 };
+
+export function getLanguage(languageId: string): Language | undefined {
+  return Object.hasOwn(languages, languageId)
+    ? languages[languageId]
+    : undefined;
+}
 
 interface Language {
   module: string;
