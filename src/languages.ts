@@ -1,8 +1,7 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import type { Parser } from "web-tree-sitter";
 
 // Be sure to declare the language in package.json
-const languages: Record<string, Language | undefined> = {
+const languages: Record<string, Language> = {
   "java-properties": { module: "tree-sitter-properties" },
   "talon-list": { module: "tree-sitter-talon" },
   agda: { module: "tree-sitter-agda" },
