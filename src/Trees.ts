@@ -52,6 +52,7 @@ export class Trees {
 
     const text = edit.document.getText();
     let tree: Tree | null = null;
+
     try {
       tree = parser.parse(text, old);
     } catch {

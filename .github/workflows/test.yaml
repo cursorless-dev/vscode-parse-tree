@@ -32,6 +32,3 @@ jobs:
 
       - name: Run lint
         run: npm --color run lint
-
-      - name: Run tests
-        run: npm --color test

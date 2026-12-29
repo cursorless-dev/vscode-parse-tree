@@ -57,4 +57,5 @@ export const languages: Record<string, Language | undefined> = {
 export interface Language {
   module: string;
   parser?: Parser;
+  parserPromise?: Promise<Parser>;
 }
