@@ -54,7 +54,7 @@ export const languages: Record<string, Language | undefined> = {
   zig: { module: "tree-sitter-zig" },
 };
 
-export interface Language {
+interface Language {
   module: string;
   parser?: Parser;
   parserPromise?: Promise<Parser>;

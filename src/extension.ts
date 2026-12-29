@@ -47,7 +47,9 @@ export function activate(context: ExtensionContext): ReturnValue {
    * @returns a promise resolving to boolean an indicating whether the language could be loaded
    */
   async function loadLanguage(languageId: string): Promise<boolean> {
-    const language = languages[languageId];
+    const language = Object.hasOwn(languages, languageId)
+      ? languages[languageId]
+      : undefined;
 
     // Language without a parser, e.g. plaintext
     if (language == null) {
